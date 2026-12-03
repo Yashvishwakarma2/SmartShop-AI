@@ -43,6 +43,7 @@
                 <th>Phone</th>
                 <th>Email</th>
                 <th>Address</th>
+                <th>Action</th>
             </tr>
         </thead>
 
@@ -56,12 +57,22 @@
                 <td>{{ customer.phone }}</td>
                 <td>{{ customer.email|default:"-" }}</td>
                 <td>{{ customer.address|default:"-" }}</td>
+                <td>
+                    <form method="POST"
+                          action="{% url 'delete_customer' customer.id %}"
+                          onsubmit="return confirm('Deleting this customer will also delete their leads and related records. Continue?');">
+                        {% csrf_token %}
+                        <button type="submit" class="delete-lead-btn">
+                            <i class="fas fa-trash"></i> Delete
+                        </button>
+                    </form>
+                </td>
             </tr>
 
             {% empty %}
 
             <tr>
-                <td colspan="5">No customers found.</td>
+                <td colspan="6">No customers found.</td>
             </tr>
 
             {% endfor %}

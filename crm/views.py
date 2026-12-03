@@ -1,6 +1,7 @@
 from django.shortcuts import render, redirect
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required, user_passes_test
+from django.views.decorators.http import require_POST
 from django.contrib import messages
 from django.contrib.auth.views import LoginView
 from django.core.exceptions import ValidationError
@@ -64,7 +65,11 @@ class DashboardLoginView(LoginView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        selected = self.request.GET.get('dashboard', 'owner')
+        selected = (
+            self.request.POST.get('dashboard', 'owner')
+            if self.request.method == 'POST'
+            else self.request.GET.get('dashboard', 'owner')
+        )
         if selected not in {'super', 'lead', 'document', 'bank', 'owner'}:
             selected = 'owner'
         context['selected_dashboard'] = selected
@@ -103,6 +108,25 @@ class DashboardLoginView(LoginView):
         return super().post(request, *args, **kwargs)
 
     def form_valid(self, form):
+        user = form.get_user()
+        selected_dashboard = self.request.POST.get('dashboard', 'owner')
+
+        if selected_dashboard == 'super' and not user.is_superuser:
+            form.add_error(None, 'Access denied. You do not have Super Administrator privileges.')
+            return self.form_invalid(form)
+
+        if selected_dashboard == 'lead' and not (user.is_superuser or user.groups.filter(name='Lead Manager').exists()):
+            form.add_error(None, 'Access denied. You do not have Lead Manager privileges.')
+            return self.form_invalid(form)
+
+        if selected_dashboard == 'document' and not (user.is_superuser or user.groups.filter(name='Document Manager').exists()):
+            form.add_error(None, 'Access denied. You do not have Document Manager privileges.')
+            return self.form_invalid(form)
+
+        if selected_dashboard == 'bank' and not (user.is_superuser or user.groups.filter(name='Bank Manager').exists()):
+            form.add_error(None, 'Access denied. You do not have Bank Manager privileges.')
+            return self.form_invalid(form)
+
         return super().form_valid(form)
 
     def get_success_url(self):
@@ -376,6 +400,20 @@ def add_customer(request):
     return render(request, 'crm/customer_form.html', {
         'form': form
     })
+
+
+@login_required
+@require_POST
+def delete_customer(request, customer_id):
+    customer = get_object_or_404(
+        Customer,
+        id=customer_id,
+        shop=get_user_shop(request.user),
+    )
+    customer.delete()
+    messages.success(request, 'Customer deleted successfully!')
+    return redirect('customers')
+
 
 @login_required
 def products(request):

@@ -38,7 +38,6 @@
     <form method="POST">
 
         {% csrf_token %}
-        <input type="hidden" name="dashboard" value="{{ selected_dashboard }}">
 
         <label>Username</label>
         {{ form.username }}
@@ -46,37 +45,35 @@
         <label>Password</label>
         {{ form.password }}
 
+        <fieldset class="login-dashboard-options">
+            <legend>Login dashboard</legend>
+            <label>
+                <input type="radio" name="dashboard" value="super" {% if selected_dashboard == 'super' %}checked{% endif %}>
+                Super Dashboard
+            </label>
+            <label>
+                <input type="radio" name="dashboard" value="lead" {% if selected_dashboard == 'lead' %}checked{% endif %}>
+                Lead Dashboard
+            </label>
+            <label>
+                <input type="radio" name="dashboard" value="document" {% if selected_dashboard == 'document' %}checked{% endif %}>
+                Document Dashboard
+            </label>
+            <label>
+                <input type="radio" name="dashboard" value="bank" {% if selected_dashboard == 'bank' %}checked{% endif %}>
+                Bank Dashboard
+            </label>
+            <label>
+                <input type="radio" name="dashboard" value="owner" {% if selected_dashboard == 'owner' %}checked{% endif %}>
+                Shop Owner Dashboard
+            </label>
+        </fieldset>
+
         <button type="submit">
             Login
         </button>
 
     </form>
-
-    <div class="dashboard-choice" aria-label="Choose dashboard login">
-        <h3>Choose Dashboard</h3>
-        <div class="dashboard-options">
-            <a href="{% url 'login' %}?dashboard=super" class="{% if selected_dashboard == 'super' %}active{% endif %}">
-                <strong>Super Dashboard</strong>
-                <span>Complete system overview</span>
-            </a>
-            <a href="{% url 'login' %}?dashboard=lead" class="{% if selected_dashboard == 'lead' %}active{% endif %}">
-                <strong>Lead Dashboard</strong>
-                <span>Customers, leads and follow-ups</span>
-            </a>
-            <a href="{% url 'login' %}?dashboard=document" class="{% if selected_dashboard == 'document' %}active{% endif %}">
-                <strong>Document Dashboard</strong>
-                <span>Verify customer documents</span>
-            </a>
-            <a href="{% url 'login' %}?dashboard=bank" class="{% if selected_dashboard == 'bank' %}active{% endif %}">
-                <strong>Bank Dashboard</strong>
-                <span>Manage loan applications</span>
-            </a>
-            <a href="{% url 'login' %}?dashboard=owner" class="{% if selected_dashboard == 'owner' %}active{% endif %}">
-                <strong>Shop Owner Dashboard</strong>
-                <span>Manage shop operations</span>
-            </a>
-        </div>
-    </div>
 
     <p>
         Don't have an account?
