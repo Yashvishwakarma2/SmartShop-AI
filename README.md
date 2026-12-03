@@ -15,7 +15,8 @@ Do not upload real customer documents or sensitive data.
    ```
 
 3. Create a virtual environment using a Python version available on
-   PythonAnywhere. Use that same version when creating the web app:
+   PythonAnywhere. Use that same version when creating the web app, then
+   install the project dependencies:
 
    ```bash
    mkvirtualenv --python=/usr/bin/python3.13 smartshop-venv
@@ -25,6 +26,22 @@ Do not upload real customer documents or sensitive data.
    ```
 
    Replace `python3.13` with the Python version available in your account.
+   If your free account cannot fit the dependencies, you can reuse its system
+   packages with `mkvirtualenv --system-site-packages` only after verifying
+   that all required imports and the saved ML model work with those versions.
+   For that fallback, do not run `pip install -r requirements.txt`. Before
+   migrating or collecting static files, run:
+
+   ```bash
+   export WHITENOISE_ENABLED=False
+   unset DATABASE_URL
+   python manage.py migrate
+   python manage.py collectstatic --no-input
+   ```
+
+   Also set `WHITENOISE_ENABLED=False` in the WSGI file and use
+   PythonAnywhere's `/static/` mapping below. System packages may differ from
+   the versions in `requirements.txt`.
 4. From the **Web** tab, add a web app using **Manual configuration** and the
    same Python version. Set its virtualenv to
    `/home/<your-username>/.virtualenvs/smartshop-venv`.
@@ -40,6 +57,9 @@ Do not upload real customer documents or sensitive data.
 
    os.environ["DJANGO_SETTINGS_MODULE"] = "smartshop_ai.settings"
    os.environ["DEBUG"] = "False"
+   # Set this to False only when using PythonAnywhere's built-in static mapping
+   # instead of installing WhiteNoise.
+   os.environ["WHITENOISE_ENABLED"] = "False"
    os.environ["SECRET_KEY"] = "<paste-a-new-random-secret-here>"
    os.environ["ALLOWED_HOSTS"] = "<your-username>.pythonanywhere.com"
    os.environ["CSRF_TRUSTED_ORIGINS"] = "https://<your-username>.pythonanywhere.com"
