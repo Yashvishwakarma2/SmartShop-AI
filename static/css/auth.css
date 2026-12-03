@@ -195,64 +195,8 @@ a {
     color: red;
 }
 
-.dashboard-choice {
-    border-top: 1px solid #e2e8f0;
-    padding-top: 20px;
-    margin-top: 24px;
-}
-
-.dashboard-choice h3 {
-    margin: 0 0 12px;
-    color: #334155;
-    text-align: center;
-}
-
-.dashboard-options {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-}
-
-.dashboard-options a {
-    display: block;
-    min-height: 82px;
-    padding: 14px;
-    border: 1px solid #dbe3ef;
-    border-radius: 10px;
-    background: #fff;
-    transition: 0.2s ease;
-}
-
-.dashboard-options a:hover,
-.dashboard-options a.active {
-    border-color: #1765df;
-    background: #eff6ff;
-    transform: translateY(-2px);
-    box-shadow: 0 6px 16px rgba(23, 101, 223, 0.12);
-}
-
-.dashboard-options strong,
-.dashboard-options span {
-    display: block;
-}
-
-.dashboard-options span {
-    margin-top: 4px;
-    color: #64748b;
-    font-size: 13px;
-    line-height: 1.35;
-}
-
-.dashboard-options a.active strong {
-    color: #1765df;
-}
-
 @media (max-width: 520px) {
     .auth-container {
         padding: 24px 20px;
-    }
-
-    .dashboard-options {
-        grid-template-columns: 1fr;
     }
 }

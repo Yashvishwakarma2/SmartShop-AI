@@ -1,6 +1,7 @@
 from django.shortcuts import render, redirect
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required, user_passes_test
+from django.views.decorators.http import require_POST
 from django.contrib import messages
 from django.contrib.auth.views import LoginView
 from django.core.exceptions import ValidationError
@@ -399,6 +400,20 @@ def add_customer(request):
     return render(request, 'crm/customer_form.html', {
         'form': form
     })
+
+
+@login_required
+@require_POST
+def delete_customer(request, customer_id):
+    customer = get_object_or_404(
+        Customer,
+        id=customer_id,
+        shop=get_user_shop(request.user),
+    )
+    customer.delete()
+    messages.success(request, 'Customer deleted successfully!')
+    return redirect('customers')
+
 
 @login_required
 def products(request):

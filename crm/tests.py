@@ -201,3 +201,78 @@ class DashboardShopIsolationTests(TestCase):
         self.assertTemplateUsed(response, 'crm/reports.html')
         self.assertEqual(response.context['total_customers'], 1)
         self.assertEqual(response.context['total_leads'], 0)
+
+
+class CustomerDeletionTests(TestCase):
+    def setUp(self):
+        self.owner = User.objects.create_user(
+            username='customer_owner',
+            password='StrongPass!234',
+        )
+        self.shop = Shop.objects.create(
+            owner=self.owner,
+            name='Customer Shop',
+            shop_type='Retail',
+            phone='1111111111',
+            address='Shop address',
+        )
+        self.customer = Customer.objects.create(
+            shop=self.shop,
+            name='Delete Me',
+            phone='3333333333',
+        )
+        self.lead = Lead.objects.create(
+            shop=self.shop,
+            customer=self.customer,
+            status='NEW',
+        )
+        self.client.force_login(self.owner)
+
+    def test_post_deletes_customer_and_its_leads(self):
+        response = self.client.post(
+            reverse('delete_customer', args=[self.customer.id]),
+        )
+
+        self.assertRedirects(response, reverse('customers'))
+        self.assertFalse(Customer.objects.filter(id=self.customer.id).exists())
+        self.assertFalse(Lead.objects.filter(id=self.lead.id).exists())
+
+    def test_customer_table_shows_delete_action(self):
+        response = self.client.get(reverse('customers'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, reverse('delete_customer', args=[self.customer.id]))
+        self.assertContains(response, 'Deleting this customer will also delete their leads')
+
+    def test_get_does_not_delete_customer(self):
+        response = self.client.get(
+            reverse('delete_customer', args=[self.customer.id]),
+        )
+
+        self.assertEqual(response.status_code, 405)
+        self.assertTrue(Customer.objects.filter(id=self.customer.id).exists())
+
+    def test_cannot_delete_customer_from_another_shop(self):
+        other_owner = User.objects.create_user(
+            username='other_customer_owner',
+            password='StrongPass!234',
+        )
+        other_shop = Shop.objects.create(
+            owner=other_owner,
+            name='Other Shop',
+            shop_type='Retail',
+            phone='2222222222',
+            address='Other address',
+        )
+        other_customer = Customer.objects.create(
+            shop=other_shop,
+            name='Other Customer',
+            phone='4444444444',
+        )
+
+        response = self.client.post(
+            reverse('delete_customer', args=[other_customer.id]),
+        )
+
+        self.assertEqual(response.status_code, 404)
+        self.assertTrue(Customer.objects.filter(id=other_customer.id).exists())
