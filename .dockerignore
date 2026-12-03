@@ -3,6 +3,7 @@
 .env
 .env.*
 !.env.example
+fly.toml
 venv/
 SmartShop_AI1/
 __pycache__/
