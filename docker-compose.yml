@@ -1,0 +1,39 @@
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-smartshop_ai}
+      POSTGRES_USER: ${POSTGRES_USER:-smartshop}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-in-env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-smartshop} -d ${POSTGRES_DB:-smartshop_ai}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  web:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${PORT:-8000}:8000"
+    environment:
+      SECRET_KEY: ${SECRET_KEY:-change-me-in-env}
+      DEBUG: ${DEBUG:-False}
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-*}
+      CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:-}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-smartshop}:${POSTGRES_PASSWORD:-change-me-in-env}@db:5432/${POSTGRES_DB:-smartshop_ai}
+      SECURE_HTTPS: ${SECURE_HTTPS:-False}
+      SERVE_MEDIA: ${SERVE_MEDIA:-True}
+      MEDIA_ROOT: /app/media
+    volumes:
+      - media_data:/app/media
+
+volumes:
+  postgres_data:
+  media_data:

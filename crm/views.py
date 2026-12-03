@@ -64,7 +64,11 @@ class DashboardLoginView(LoginView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        selected = self.request.GET.get('dashboard', 'owner')
+        selected = (
+            self.request.POST.get('dashboard', 'owner')
+            if self.request.method == 'POST'
+            else self.request.GET.get('dashboard', 'owner')
+        )
         if selected not in {'super', 'lead', 'document', 'bank', 'owner'}:
             selected = 'owner'
         context['selected_dashboard'] = selected
@@ -103,6 +107,25 @@ class DashboardLoginView(LoginView):
         return super().post(request, *args, **kwargs)
 
     def form_valid(self, form):
+        user = form.get_user()
+        selected_dashboard = self.request.POST.get('dashboard', 'owner')
+
+        if selected_dashboard == 'super' and not user.is_superuser:
+            form.add_error(None, 'Access denied. You do not have Super Administrator privileges.')
+            return self.form_invalid(form)
+
+        if selected_dashboard == 'lead' and not (user.is_superuser or user.groups.filter(name='Lead Manager').exists()):
+            form.add_error(None, 'Access denied. You do not have Lead Manager privileges.')
+            return self.form_invalid(form)
+
+        if selected_dashboard == 'document' and not (user.is_superuser or user.groups.filter(name='Document Manager').exists()):
+            form.add_error(None, 'Access denied. You do not have Document Manager privileges.')
+            return self.form_invalid(form)
+
+        if selected_dashboard == 'bank' and not (user.is_superuser or user.groups.filter(name='Bank Manager').exists()):
+            form.add_error(None, 'Access denied. You do not have Bank Manager privileges.')
+            return self.form_invalid(form)
+
         return super().form_valid(form)
 
     def get_success_url(self):

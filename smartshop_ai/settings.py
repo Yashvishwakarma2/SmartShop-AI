@@ -10,32 +10,66 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
-from pathlib import Path
 import os
+from pathlib import Path
+
 import dj_database_url
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
+def _env_bool(name, default=False):
+    return os.environ.get(name, str(default)).strip().lower() in ('1', 'true', 'yes', 'on')
+
+
+def _env_list(name):
+    return [item.strip() for item in os.environ.get(name, '').split(',') if item.strip()]
+
+
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
-SECRET_KEY = os.environ.get('SECRET_KEY')
+# SECURITY WARNING: keep the secret key used in production secret!
+SECRET_KEY = os.environ.get(
+    'SECRET_KEY',
+    'django-insecure-4u%7j2e8o13sl9y6hzi)kg)5$m2(l@(-5f79psup6d&e2(t@tc',
+)
 
-DEBUG  = False
-ALLOWED_HOSTS = [
-    'localhost',
-    '127.0.0.1',
-    'smartshop-ai21.vercel.app',
-    '.vercel.app',
-]
+# SECURITY WARNING: don't run with debug turned on in production!
+DEBUG = _env_bool('DEBUG', default=True)
 
-CSRF_TRUSTED_ORIGINS = [
-    'https://smartshop-ai21.vercel.app',
-    'https://*.vercel.app',
-]
- 
+ALLOWED_HOSTS = _env_list('ALLOWED_HOSTS')
+for _platform_host in (
+    os.environ.get('RAILWAY_PUBLIC_DOMAIN', '').strip(),
+    os.environ.get('RENDER_EXTERNAL_HOSTNAME', '').strip(),
+    f"{os.environ.get('FLY_APP_NAME', '').strip()}.fly.dev"
+    if os.environ.get('FLY_APP_NAME', '').strip()
+    else '',
+):
+    if _platform_host and _platform_host not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(_platform_host)
+
+if not ALLOWED_HOSTS:
+    ALLOWED_HOSTS = ['localhost', '127.0.0.1'] if DEBUG else ['*']
+
+CSRF_TRUSTED_ORIGINS = _env_list('CSRF_TRUSTED_ORIGINS')
+for _host in ALLOWED_HOSTS:
+    if _host in ('*', 'localhost', '127.0.0.1'):
+        continue
+    _origin = f"https://*{_host}" if _host.startswith('.') else f"https://{_host}"
+    if _origin not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(_origin)
+
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+USE_X_FORWARDED_HOST = True
+if _env_bool('SECURE_HTTPS', default=False):
+    SECURE_SSL_REDIRECT = True
+    SECURE_REDIRECT_EXEMPT = [r'^health/$']
+    SECURE_HSTS_SECONDS = int(os.environ.get('SECURE_HSTS_SECONDS', '3600'))
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+
 
 # Application definition
 
@@ -51,14 +85,13 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
-    'django.middleware.security.SecurityMiddleware',
-    'whitenoise.middleware.WhiteNoiseMiddleware',
 ]
 
 ROOT_URLCONF = 'smartshop_ai.urls'
@@ -84,11 +117,19 @@ WSGI_APPLICATION = 'smartshop_ai.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.1/ref/settings/#databases
 
-DATABASES = {
-    'default': dj_database_url.config(
-        conn_max_age=600
-    )
-}
+if os.environ.get('DATABASE_URL'):
+    DATABASES = {
+        'default': dj_database_url.config(
+            conn_max_age=600,
+        )
+    }
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': os.environ.get('SQLITE_PATH', BASE_DIR / 'db.sqlite3'),
+        }
+    }
 
 
 # Password validation
@@ -134,26 +175,50 @@ STATICFILES_DIRS = [
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 STORAGES = {
-    "default": {
-        "BACKEND": "django.core.files.storage.FileSystemStorage",
+    'default': {
+        'BACKEND': 'django.core.files.storage.FileSystemStorage',
     },
-    "staticfiles": {
-        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+    'staticfiles': {
+        'BACKEND': (
+            'django.contrib.staticfiles.storage.StaticFilesStorage'
+            if DEBUG
+            else 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+        ),
     },
 }
 
 MEDIA_URL = '/media/'
 
-MEDIA_ROOT = BASE_DIR / 'media'
+MEDIA_ROOT = Path(os.environ.get('MEDIA_ROOT', BASE_DIR / 'media'))
 
 
 
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
+_default_email_backend = (
+    'django.core.mail.backends.console.EmailBackend'
+    if DEBUG
+    else 'django.core.mail.backends.smtp.EmailBackend'
+)
+_email_backend = os.environ.get('EMAIL_BACKEND', _default_email_backend)
+_email_options = {}
+if _email_backend == 'django.core.mail.backends.smtp.EmailBackend':
+    if os.environ.get('EMAIL_HOST'):
+        _email_options['host'] = os.environ['EMAIL_HOST']
+    if os.environ.get('EMAIL_PORT'):
+        _email_options['port'] = int(os.environ['EMAIL_PORT'])
+    if os.environ.get('EMAIL_HOST_USER'):
+        _email_options['username'] = os.environ['EMAIL_HOST_USER']
+    if os.environ.get('EMAIL_HOST_PASSWORD'):
+        _email_options['password'] = os.environ['EMAIL_HOST_PASSWORD']
+    if os.environ.get('EMAIL_USE_TLS'):
+        _email_options['use_tls'] = _env_bool('EMAIL_USE_TLS', default=True)
+
 MAILERS = {
     'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
+        'BACKEND': _email_backend,
+        **({'OPTIONS': _email_options} if _email_options else {}),
     },
 }
 

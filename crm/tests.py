@@ -5,6 +5,95 @@ from django.urls import reverse
 from .models import Customer, Lead, Shop
 
 
+class DashboardLoginTests(TestCase):
+    def test_login_page_offers_super_dashboard(self):
+        response = self.client.get(reverse('login'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Login dashboard')
+        self.assertContains(response, 'type="radio" name="dashboard" value="super"')
+        self.assertContains(response, 'Super Dashboard')
+
+    def test_signup_page_offers_super_dashboard(self):
+        response = self.client.get(reverse('signup'))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(
+            response,
+            'value="SUPER"',
+        )
+        self.assertContains(response, 'Super Dashboard (Super Administrator)')
+
+    def test_super_dashboard_signup_creates_superuser(self):
+        response = self.client.post(
+            reverse('signup'),
+            {
+                'username': 'super_admin',
+                'email': 'super@example.com',
+                'dashboard': 'SUPER',
+                'password1': 'StrongPass!234',
+                'password2': 'StrongPass!234',
+            },
+        )
+
+        self.assertRedirects(response, reverse('shop_register'))
+        user = User.objects.get(username='super_admin')
+        self.assertTrue(user.is_staff)
+        self.assertTrue(user.is_superuser)
+
+    def test_failed_login_preserves_selected_dashboard(self):
+        response = self.client.post(
+            reverse('login'),
+            {
+                'username': 'unknown',
+                'password': 'wrong-password',
+                'dashboard': 'super',
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context['selected_dashboard'], 'super')
+        self.assertContains(response, 'value="super" checked')
+
+    def test_superuser_login_with_super_dashboard_redirects_to_superuser_dashboard(self):
+        User.objects.create_superuser(
+            username='real_super',
+            email='super@example.com',
+            password='StrongPass!234',
+        )
+
+        response = self.client.post(
+            reverse('login'),
+            {
+                'username': 'real_super',
+                'password': 'StrongPass!234',
+                'dashboard': 'super',
+            },
+        )
+
+        self.assertRedirects(response, reverse('superuser_dashboard'))
+
+    def test_non_superuser_login_with_super_dashboard_fails(self):
+        User.objects.create_user(
+            username='regular_user',
+            password='StrongPass!234',
+        )
+
+        response = self.client.post(
+            reverse('login'),
+            {
+                'username': 'regular_user',
+                'password': 'StrongPass!234',
+                'dashboard': 'super',
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Access denied. You do not have Super Administrator privileges.')
+        # Confirm user is not logged in
+        self.assertNotIn('_auth_user_id', self.client.session)
+
+
 class DashboardShopIsolationTests(TestCase):
     def setUp(self):
         self.admin = User.objects.create_user(

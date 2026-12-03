@@ -46,6 +46,31 @@
         <label>Password</label>
         {{ form.password }}
 
+        <fieldset class="login-dashboard-options">
+            <legend>Login dashboard</legend>
+            <label>
+                <input type="radio" name="dashboard" value="super" {% if selected_dashboard == 'super' %}checked{% endif %}>
+                Super Dashboard
+            </label>
+            <label>
+                <input type="radio" name="dashboard" value="lead" {% if selected_dashboard == 'lead' %}checked{% endif %}>
+                Lead Dashboard
+            </label>
+            <label>
+                <input type="radio" name="dashboard" value="document" {% if selected_dashboard == 'document' %}checked{% endif %}>
+                Document Dashboard
+            </label>
+            <label>
+                <input type="radio" name="dashboard" value="bank" {% if selected_dashboard == 'bank' %}checked{% endif %}>
+                Bank Dashboard
+            </label>
+            <label>
+                <input type="radio" name="dashboard" value="owner" {% if selected_dashboard == 'owner' %}checked{% endif %}>
+                Shop Owner Dashboard
+            </label>
+        </fieldset>
+        {{ form.password }}
+
         <button type="submit">
             Login
         </button>

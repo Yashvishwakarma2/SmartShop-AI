@@ -112,6 +112,47 @@ ul#id_dashboard label:has(input[type="radio"]:checked) {
     box-shadow: 0 2px 8px rgba(23, 101, 223, 0.12);
 }
 
+.login-dashboard-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin: 14px 0 0;
+    padding: 0;
+    border: 0;
+}
+
+.login-dashboard-options legend {
+    margin-bottom: 8px;
+    font-weight: 600;
+}
+
+.login-dashboard-options label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 10px;
+    border: 1px solid #dbe3ef;
+    border-radius: 7px;
+    background: #f8fafc;
+    cursor: pointer;
+}
+
+.login-dashboard-options label:has(input[type="radio"]:checked) {
+    border-color: #1765df;
+    background: #eff6ff;
+    color: #1765df;
+    font-weight: 600;
+    box-shadow: 0 2px 8px rgba(23, 101, 223, 0.12);
+}
+
+.login-dashboard-options input[type="radio"] {
+    width: auto;
+    margin: 0;
+    padding: 0;
+    accent-color: #1765df;
+}
+
 .helptext {
     display: block;
     font-size: 12px;

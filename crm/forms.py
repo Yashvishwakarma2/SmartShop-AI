@@ -158,6 +158,7 @@ class SignupForm(UserCreationForm):
     email = forms.EmailField()
     dashboard = forms.ChoiceField(
         choices=[
+            ('SUPER', 'Super Dashboard (Super Administrator)'),
             ('LEAD', 'Lead Dashboard (Lead Manager)'),
             ('DOCUMENT', 'Document Dashboard (Document Manager)'),
             ('BANK', 'Bank Dashboard (Bank Manager)'),
