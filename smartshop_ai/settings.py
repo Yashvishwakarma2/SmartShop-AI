@@ -42,6 +42,8 @@ CSRF_TRUSTED_ORIGINS = [
     if origin.strip()
 ]
 
+DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
 
 # Application definition
 
