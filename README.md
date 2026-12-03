@@ -1,22 +1,63 @@
 # SmartShop-AI
 
-## Deploy to Railway
+## Deploy a free demo on PythonAnywhere
 
-1. Push this repository to GitHub and create a Railway project from the repository.
-2. Add a Railway PostgreSQL database to the project. Set the web service's
-   `DATABASE_URL` variable to the PostgreSQL service's `DATABASE_URL` reference
-   (for example, `${{Postgres.DATABASE_URL}}`).
-3. Set these variables on the web service:
-   - `SECRET_KEY`: a new, randomly generated secret; do not reuse the development key.
-   - `DEBUG`: `False`
-   - `ALLOWED_HOSTS`: your Railway domain, such as `your-app.up.railway.app`
-   - `CSRF_TRUSTED_ORIGINS`: the HTTPS origin, such as `https://your-app.up.railway.app`
-4. Generate a Railway domain and deploy. `railway.json` collects static files
-   during the build, applies database migrations at startup, and starts Gunicorn
-   on Railway's assigned port.
+This guide is for a demo, not for storing real customer information. The free
+account has limits, and this project handles customer records and documents.
+Do not upload real customer documents or sensitive data.
 
-Uploaded customer documents are stored on the local filesystem by default.
-Railway's filesystem is ephemeral, so attach a persistent volume mounted at
-`/app/media` and set `MEDIA_ROOT=/app/media` to retain uploads across deploys.
-The local SQLite database and `media/` directory are git-ignored; existing local
-records and uploads are not included in the deployment.
+1. Push the project to GitHub, then create a PythonAnywhere Beginner account.
+2. In PythonAnywhere, open a Bash console and clone your repository:
+
+   ```bash
+   git clone <your-repository-url>
+   cd <your-repository-folder>
+   ```
+
+3. Create a virtual environment using a Python version available on
+   PythonAnywhere. Use that same version when creating the web app:
+
+   ```bash
+   mkvirtualenv --python=/usr/bin/python3.13 smartshop-venv
+   pip install -r requirements.txt
+   python manage.py migrate
+   python manage.py collectstatic --no-input
+   ```
+
+   Replace `python3.13` with the Python version available in your account.
+4. From the **Web** tab, add a web app using **Manual configuration** and the
+   same Python version. Set its virtualenv to
+   `/home/<your-username>/.virtualenvs/smartshop-venv`.
+5. Edit the WSGI file linked from the Web tab. Set the project path and
+   environment variables before creating the Django application:
+
+   ```python
+   import os
+   import sys
+
+   project_path = "/home/<your-username>/<your-repository-folder>"
+   sys.path.insert(0, project_path)
+
+   os.environ["DJANGO_SETTINGS_MODULE"] = "smartshop_ai.settings"
+   os.environ["DEBUG"] = "False"
+   os.environ["SECRET_KEY"] = "<paste-a-new-random-secret-here>"
+   os.environ["ALLOWED_HOSTS"] = "<your-username>.pythonanywhere.com"
+   os.environ["CSRF_TRUSTED_ORIGINS"] = "https://<your-username>.pythonanywhere.com"
+
+   from django.core.wsgi import get_wsgi_application
+   application = get_wsgi_application()
+   ```
+
+   Generate the secret locally with
+   `python -c "import secrets; print(secrets.token_urlsafe(50))"`. Keep it out
+   of GitHub. Replace each placeholder with your actual username, folder, and
+   generated secret.
+6. In the Web tab's **Static files** section, map `/static/` to
+   `/home/<your-username>/<your-repository-folder>/staticfiles`.
+   Save the configuration and click **Reload**.
+
+The app will create a fresh SQLite database when you run migrations; the
+git-ignored local database and existing uploads are not copied. Do not map
+`/media/` as a public static directory: uploaded customer documents should not
+be exposed to anyone who knows a file URL. The free demo setup does not configure
+protected document storage.
